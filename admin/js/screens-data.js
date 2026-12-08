@@ -1,23 +1,25 @@
-/* Part 2 · Data Management — what users submit: resources, change requests, access requests, registered users, deletion requests, feedback */
+/* Part 2 · Data Management — what users submit: resources, change requests, registered users, deletion requests, feedback */
 (function () {
   "use strict";
   var EPA = window.EPA, $ = EPA.$, $$ = EPA.$$, esc = EPA.esc, ic = EPA.ic, db = EPA.db;
   var states = function () { return Object.keys(EPA.DISTRICTS); };
+  /* Same fields and order as the old admin's Add / Pending / Published Resources forms */
   var RF = [
     { type: "section", label: "Location" },
     { name: "state", label: "Select State", type: "select", req: true, options: states },
     { name: "district", label: "Select District", type: "select", req: true, options: function () { return []; } },
-    { name: "block", label: "Name Of Block" }, { name: "category", label: "Category Of Resources", type: "select", req: true, options: function () { return EPA.CATS; } },
-    { name: "lat", label: "Latitude", type: "number" }, { name: "lng", label: "Longitude", type: "number" },
+    { name: "block", label: "Name Of Block" },
     { type: "section", label: "Details" },
+    { name: "category", label: "Category Of Resources", type: "select", req: true, options: function () { return EPA.CATS; } },
     { name: "entity", label: "Type Of Entity", type: "select", req: true, options: ["Institutional", "Individual"] },
     { name: "name", label: "Name Of Institution / Individual", lang: true, req: true },
     { name: "designation", label: "Designation of Key functionary, if institution", lang: true },
-    { name: "services", label: "Key services", lang: true, type: "textarea", rows: 3, req: true },
     { name: "address", label: "Postal Address", lang: true, type: "textarea", rows: 2, req: true },
+    { name: "services", label: "Key services", lang: true, type: "textarea", rows: 3, req: true },
     { type: "section", label: "Contact" },
     { name: "phone", label: "Telephone / Mobile", req: true }, { name: "email", label: "Email", type: "email" },
-    { name: "website", label: "Website of the resource, if available", type: "url", full: true }
+    { name: "website", label: "Website of the resource, if available", type: "url", full: true },
+    { name: "lat", label: "Latitude", type: "number" }, { name: "lng", label: "Longitude", type: "number" }
   ];
   function bindDistricts(b, cur) {
     var s = $('[name="state"]', b), d = $('[name="district"]', b);
@@ -115,23 +117,6 @@
     return { sub: "Every service listed on Locate Resources. Keep contacts current and fill in Hindi and Bengali.", acts: EPA.can("dm-directory", "add") ? '<button class="btn" data-add>' + ic("plus") + "Add resource</button>" : "", onHead: function (h) { var b = $("[data-add]", h); if (b) b.onclick = function () { EPA.resourceDrawer(null, { done: t.redraw }); }; } };
   });
 
-  /* ---------------- Access requests ---------------- */
-  EPA.screen("dm-requests", function (el) {
-    el.innerHTML = '<div class="card" data-t></div>';
-    function setStatus(ids, st) { ids.forEach(function (id) { var r = db.get("requests", id); r.status = st; r.decidedBy = EPA.me.name; db.put("requests", r); }); EPA.log((st === "approved" ? "Approved" : "Denied") + " access request", ids.length === 1 ? db.get("requests", ids[0]).file : ids.length + " requests", "Access requests"); EPA.toast(ids.length + (st === "approved" ? " approved — download link sent" : " denied")); EPA.refreshBadges(); }
-    var t = EPA.table($("[data-t]", el), {
-      perm: "dm-requests", rows: function () { return db.all("requests"); }, search: ["name", "email", "file", "org"], ph: "Search person, file or organisation", sortBy: "at", dir: -1, select: true,
-      filters: [{ k: "status", l: "Status", opts: ["pending", "approved", "denied"] }, { k: "fileType", l: "Section", opts: ["Library", "IEC Materials", "Key Principles and Policies"] }, { k: "utype", l: "User type", opts: ["Individual", "Organisation"] }],
-      cols: [{ k: "name", l: "Requested by", r: function (r) { return '<span class="ttl">' + esc(r.name) + '</span><span class="sub">' + esc(r.email) + " · " + esc(r.mobile) + "</span>"; } }, { k: "file", l: "File", r: function (r) { return esc(r.file) + '<span class="sub">' + esc(r.fileType) + "</span>"; } }, { k: "utype", l: "Type", r: function (r) { return esc(r.utype) + (r.org ? '<span class="sub">' + esc(r.org) + "</span>" : ""); } }, { k: "at", l: "Requested", r: function (r) { return EPA.date(r.at); } }, { k: "status", l: "Status", r: function (r) { return EPA.badge(r.status); } }],
-      acts: function (r) { return r.status === "pending" && EPA.can("dm-requests", "publish") ? EPA.btn("approve", "Approve", "check", "") + EPA.btn("deny", "Deny", "x") : ""; },
-      onAct: function (a, r) { setStatus([r.id], a === "approve" ? "approved" : "denied"); t.redraw(); },
-      bulk: [{ l: "Approve selected", act: "publish", run: function (ids) { setStatus(ids, "approved"); } }, { l: "Deny selected", kind: "danger", act: "publish", run: function (ids) { setStatus(ids, "denied"); } }],
-      csv: "access-requests"
-    });
-    var sel = $('[data-f="0"]', el); sel.value = "pending"; sel.dispatchEvent(new Event("change", { bubbles: true }));
-    return { sub: "Registered users asking for a Library, IEC or policy file. Approving sends them the download link." };
-  });
-
   /* ---------------- Registered users ---------------- */
   EPA.screen("dm-users", function (el, ctx) {
     el.innerHTML = '<div class="card" data-t></div>';
@@ -142,9 +127,9 @@
       csvCols: [["Name", function (u) { return u.name; }], ["Mobile", function (u) { return u.mobile; }], ["Email", function (u) { return u.email; }], ["Registration Date", function (u) { return EPA.date(u.registered); }], ["Type", function (u) { return u.type; }], ["Organization Name", function (u) { return u.org; }], ["Themes", function (u) { return u.themes; }], ["State", function (u) { return u.state; }], ["District", function (u) { return u.district; }], ["Signed up with", function (u) { return u.via; }]],
       acts: function () { return EPA.btn("view", "", "eye"); },
       onAct: function (a, u) {
-        var reqs = db.all("requests").filter(function (r) { return r.userId === u.id; }), fbs = db.all("feedback").filter(function (f) { return f.userId === u.id; });
+        var fbs = db.all("feedback").filter(function (f) { return f.userId === u.id; });
         EPA.drawer({ title: u.name, sub: u.email + " · " + u.mobile,
-          body: '<div class="form"><div class="fld"><span class="lab">Type</span>' + esc(u.type) + '</div><div class="fld"><span class="lab">Organisation</span>' + esc(u.org || "—") + '</div><div class="fld"><span class="lab">District</span>' + esc(u.district + ", " + u.state) + '</div><div class="fld"><span class="lab">Signed up with</span>' + esc(u.via) + '</div><div class="fld"><span class="lab">Registered</span>' + EPA.date(u.registered) + '</div><div class="fld"><span class="lab">Last active</span>' + EPA.date(u.lastActive) + '</div><div class="fld full"><span class="lab">Themes</span>' + (u.themes.length ? u.themes.map(function (x) { return '<span class="badge plain" style="margin-right:6px">' + esc(x) + "</span>"; }).join("") : "—") + '</div><div class="sect">Activity</div><div class="fld full">' + reqs.length + " access request(s) · " + fbs.length + " feedback response(s)</div></div>",
+          body: '<div class="form"><div class="fld"><span class="lab">Type</span>' + esc(u.type) + '</div><div class="fld"><span class="lab">Organisation</span>' + esc(u.org || "—") + '</div><div class="fld"><span class="lab">District</span>' + esc(u.district + ", " + u.state) + '</div><div class="fld"><span class="lab">Signed up with</span>' + esc(u.via) + '</div><div class="fld"><span class="lab">Registered</span>' + EPA.date(u.registered) + '</div><div class="fld"><span class="lab">Last active</span>' + EPA.date(u.lastActive) + '</div><div class="fld full"><span class="lab">Themes</span>' + (u.themes.length ? u.themes.map(function (x) { return '<span class="badge plain" style="margin-right:6px">' + esc(x) + "</span>"; }).join("") : "—") + '</div><div class="sect">Activity</div><div class="fld full">' + fbs.length + " feedback response(s)</div></div>",
           buttons: [{ label: u.status === "active" ? "Deactivate account" : "Reactivate account", kind: u.status === "active" ? "danger" : "", hide: !EPA.can("dm-users", "edit"), run: function () { u.status = u.status === "active" ? "inactive" : "active"; db.put("siteUsers", u); EPA.log((u.status === "active" ? "Reactivated" : "Deactivated") + " site user", u.name, "Registered users"); EPA.closeDrawer(); EPA.toast("Account " + (u.status === "active" ? "reactivated" : "deactivated")); t.redraw(); } }], cancel: "Close" });
       },
       csv: "registered-users"
@@ -155,7 +140,7 @@
 
   /* ---------------- Deletion requests ---------------- */
   EPA.screen("dm-deletions", function (el) {
-    el.innerHTML = '<div class="note" style="margin-bottom:16px">' + ic("info") + "<span>Users can ask for their account to be deleted. Complete each request within <b>30 days</b>. Deleting removes their profile and requests; anonymous analytics stay.</span></div><div class=\"card\" data-t></div>";
+    el.innerHTML = '<div class="note" style="margin-bottom:16px">' + ic("info") + "<span>Users can ask for their account to be deleted. Complete each request within <b>30 days</b>. Deleting removes their profile; anonymous analytics stay.</span></div><div class=\"card\" data-t></div>";
     var t = EPA.table($("[data-t]", el), {
       perm: "dm-deletions", rows: function () { return db.all("deletions"); }, search: ["name", "email"], sortBy: "at", dir: 1,
       filters: [{ k: "status", l: "Status", opts: ["pending", "deleted", "kept"] }],
@@ -163,7 +148,7 @@
       acts: function (d) { return d.status === "pending" && EPA.can("dm-deletions", "publish") ? EPA.btn("delete", "Delete account", "trash", "danger") + EPA.btn("keep", "Keep", "") : ""; },
       onAct: function (a, d) {
         if (a === "keep") { d.status = "kept"; db.put("deletions", d); EPA.log("Kept account (deletion withdrawn)", d.name, "Deletion requests"); t.redraw(); EPA.refreshBadges(); return; }
-        EPA.confirm({ title: "Delete " + d.name + "'s account?", text: "Their profile, access requests and feedback name are removed. This can't be undone.", ok: "Delete account", danger: true }).then(function (y) {
+        EPA.confirm({ title: "Delete " + d.name + "'s account?", text: "Their profile and the name on their feedback are removed. This can't be undone.", ok: "Delete account", danger: true }).then(function (y) {
           if (!y) return; db.del("siteUsers", d.userId); d.status = "deleted"; db.put("deletions", d); EPA.log("Deleted site user account", d.name, "Deletion requests"); EPA.toast("Account deleted"); t.redraw(); EPA.refreshBadges();
         });
       }, empty: "No deletion requests."

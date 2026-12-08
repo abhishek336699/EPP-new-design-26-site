@@ -26,47 +26,44 @@
   EPA.days = function (iso) { return Math.max(0, Math.floor((Date.now() - new Date(iso)) / 864e5)); };
   EPA.initials = function (n) { return String(n || "?").split(/\s+/).map(function (w) { return w[0]; }).join("").slice(0, 2).toUpperCase(); };
 
-  /* ---------------- menu registry (drives sidebar, routes and the permission matrix) ---------------- */
-  var A = { V: "view", ADD: "add", E: "edit", D: "delete", P: "publish", X: "export" };
-  EPA.ACTIONS = [["view", "View"], ["add", "Add"], ["edit", "Edit"], ["delete", "Delete"], ["publish", "Publish / Approve"], ["export", "Export"]];
+  /* ---------------- menu registry (drives sidebar, routes and the role menu checklist) ---------------- */
   EPA.MENU = [
     { g: "analytics", n: 1, label: "User Analytics", items: [
-      { id: "an-overview", label: "Overview", icon: "report", acts: ["view", "export"] },
-      { id: "an-audience", label: "Audience & geography", icon: "community", acts: ["view", "export"] },
-      { id: "an-content", label: "Content performance", icon: "book", acts: ["view", "export"] },
-      { id: "an-registrations", label: "Registrations", icon: "user", acts: ["view", "export"] },
-      { id: "an-tracking", label: "Tracking setup", icon: "search", acts: ["view"] }] },
+      { id: "an-overview", label: "Overview", icon: "report" },
+      { id: "an-audience", label: "Audience & geography", icon: "community" },
+      { id: "an-content", label: "Content performance", icon: "book" },
+      { id: "an-registrations", label: "Registrations", icon: "user" },
+      { id: "an-tracking", label: "Tracking setup", icon: "search" }] },
     { g: "data", n: 2, label: "Data Management", items: [
-      { id: "dm-submissions", label: "Resource submissions", icon: "doclist", acts: ["view", "edit", "delete", "publish"], badge: function () { return EPA.db.all("resources").filter(function (r) { return r.status === "pending"; }).length + EPA.db.all("changes").filter(function (c) { return c.status === "pending"; }).length; } },
-      { id: "dm-directory", label: "Resource directory", icon: "locate", acts: ["view", "add", "edit", "delete", "publish", "export"] },
-      { id: "dm-requests", label: "Access requests", icon: "shieldcheck", acts: ["view", "publish", "export"], badge: function () { return EPA.db.all("requests").filter(function (r) { return r.status === "pending"; }).length; } },
-      { id: "dm-users", label: "Registered users", icon: "community", acts: ["view", "edit", "export"] },
-      { id: "dm-deletions", label: "Deletion requests", icon: "alert", acts: ["view", "publish"], badge: function () { return EPA.db.all("deletions").filter(function (r) { return r.status === "pending"; }).length; } },
-      { id: "dm-feedback", label: "Feedback received", icon: "message", acts: ["view", "delete", "export"] }] },
+      { id: "dm-submissions", label: "Resource submissions", icon: "doclist", badge: function () { return EPA.db.all("resources").filter(function (r) { return r.status === "pending"; }).length + EPA.db.all("changes").filter(function (c) { return c.status === "pending"; }).length; } },
+      { id: "dm-directory", label: "Resource directory", icon: "locate" },
+      { id: "dm-users", label: "Registered users", icon: "community" },
+      { id: "dm-deletions", label: "Deletion requests", icon: "alert", badge: function () { return EPA.db.all("deletions").filter(function (r) { return r.status === "pending"; }).length; } },
+      { id: "dm-feedback", label: "Feedback received", icon: "message" }] },
     { g: "site", n: 3, label: "Website Management", items: [
-      { id: "wm-slider", label: "Homepage slider", icon: "video", acts: ["view", "add", "edit", "delete", "publish"] },
-      { id: "wm-intro", label: "Introduction", icon: "doclist", acts: ["view", "edit", "publish"] },
-      { id: "wm-testimonials", label: "Testimonials", icon: "chats", acts: ["view", "add", "edit", "delete", "publish"] },
-      { id: "wm-keysites", label: "Links to key sites", icon: "legal", acts: ["view", "add", "edit", "delete", "publish"] },
-      { id: "wm-helplines", label: "Helpline numbers", icon: "siren", acts: ["view", "add", "edit", "delete", "publish"] },
-      { id: "wm-locallink", label: "LocalLink banner", icon: "education", acts: ["view", "edit", "publish"] },
-      { id: "wm-categories", label: "Resource categories", icon: "together", acts: ["view", "add", "edit", "delete", "publish"] },
-      { id: "wm-materials", label: "Knowledge materials", icon: "book", acts: ["view", "add", "edit", "delete", "publish"] },
-      { id: "wm-matcats", label: "Material categories", icon: "doclist", acts: ["view", "add", "edit", "delete"] },
-      { id: "wm-events", label: "Webinars & training", icon: "calendar", acts: ["view", "add", "edit", "delete", "publish"] },
-      { id: "wm-media", label: "Media library", icon: "report", acts: ["view", "add", "delete"] }] },
+      { id: "wm-slider", label: "Homepage slider", icon: "video" },
+      { id: "wm-intro", label: "Introduction", icon: "doclist" },
+      { id: "wm-testimonials", label: "Testimonials", icon: "chats" },
+      { id: "wm-keysites", label: "Links to key sites", icon: "legal" },
+      { id: "wm-helplines", label: "Helpline numbers", icon: "siren" },
+      { id: "wm-locallink", label: "LocalLink banner", icon: "education" },
+      { id: "wm-categories", label: "Resource categories", icon: "together" },
+      { id: "wm-materials", label: "Knowledge materials", icon: "book" },
+      { id: "wm-matcats", label: "Material categories", icon: "doclist" },
+      { id: "wm-events", label: "Webinars & training", icon: "calendar" },
+      { id: "wm-media", label: "Media library", icon: "report" }] },
     { g: "users", n: 4, label: "User Management", items: [
-      { id: "um-roles", label: "Roles & permissions", icon: "shieldcheck", acts: ["view", "add", "edit", "delete"] },
-      { id: "um-admins", label: "Admin users", icon: "user", acts: ["view", "add", "edit", "delete"] },
-      { id: "um-activity", label: "Activity log", icon: "calendar", acts: ["view", "export"] }] }
+      { id: "um-roles", label: "Roles & permissions", icon: "shieldcheck" },
+      { id: "um-admins", label: "Admin users", icon: "user" },
+      { id: "um-activity", label: "Activity log", icon: "calendar" }] }
   ];
   EPA.item = function (id) { var f = null; EPA.MENU.forEach(function (g) { g.items.forEach(function (i) { if (i.id === id) f = Object.assign({ group: g }, i); }); }); return f; };
 
   /* ---------------- store (localStorage, seeded with sample data) ---------------- */
-  var KEY = "epa-admin-v3";
+  var KEY = "epa-admin-v4";
   EPA.db = {
     s: null,
-    load: function () { try { this.s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { this.s = null; } if (!this.s) this.reset(true); },
+    load: function () { ["epa-admin-v1", "epa-admin-v2", "epa-admin-v3"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); try { this.s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { this.s = null; } if (!this.s) this.reset(true); },
     save: function () { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch (e) {} },
     reset: function (silent) { this.s = window.EPA_SEED(); this.save(); if (!silent) EPA.toast("Demo data reset"); },
     all: function (c) { return this.s[c] || (this.s[c] = []); },
@@ -79,11 +76,15 @@
   /* ---------------- auth + permissions ---------------- */
   EPA.me = null;
   EPA.role = function (u) { u = u || EPA.me; return u && EPA.db.get("roles", u.role); };
-  EPA.can = function (menuId, act) {
+  /* Access is per menu link: a role either has a link (and can do everything on that page) or doesn't see it.
+     User Management is reserved for Super Admin and is never part of a role. */
+  EPA.ROLE_GROUPS = ["analytics", "data", "site"];
+  EPA.can = function (menuId) {
     var r = EPA.role(); if (!r) return false; if (r.locked) return true;
-    var p = r.perms[menuId]; return !!(p && p.indexOf(act || "view") > -1);
+    var it = EPA.item(menuId); if (!it || EPA.ROLE_GROUPS.indexOf(it.group.g) < 0) return false;
+    return (r.menus || []).indexOf(menuId) > -1;
   };
-  EPA.allowed = function () { var out = []; EPA.MENU.forEach(function (g) { g.items.forEach(function (i) { if (EPA.can(i.id, "view")) out.push(i.id); }); }); return out; };
+  EPA.allowed = function () { var out = []; EPA.MENU.forEach(function (g) { g.items.forEach(function (i) { if (EPA.can(i.id)) out.push(i.id); }); }); return out; };
   var hash = function (s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return "h" + h.toString(36); };
   EPA.hash = hash;
   EPA.log = function (action, target, section) {
@@ -281,7 +282,7 @@
       '<div style="position:relative"><button class="me" data-me aria-haspopup="true"><span class="avatar ' + (r.color || "") + '">' + EPA.initials(EPA.me.name) + "</span><span><b>" + esc(EPA.me.name) + "</b><small>" + esc(r.name) + "</small></span>" + ic("chevron") + "</button></div></div></header>" +
       '<main class="page" id="page"></main></div></div>';
   }
-  function pendingCount() { return ["dm-submissions", "dm-requests", "dm-deletions"].filter(function (i) { return EPA.can(i); }).reduce(function (s, i) { return s + (EPA.item(i).badge() || 0); }, 0); }
+  function pendingCount() { return ["dm-submissions", "dm-deletions"].filter(function (i) { return EPA.can(i); }).reduce(function (s, i) { return s + (EPA.item(i).badge() || 0); }, 0); }
   function route() {
     var h = location.hash.replace(/^#\/?/, "") || "";
     if (!EPA.me) { renderLogin(); return; }
@@ -291,12 +292,13 @@
     $$("[data-nav]").forEach(function (a) { a.classList.toggle("on", a.dataset.nav === id); });
     var page = $("#page"), it = EPA.item(id);
     if (id !== "account" && (!it || !EPA.screens[id])) { page.innerHTML = '<div class="noaccess">' + EPA.dr("house") + "<h1>Page not found</h1></div>"; return; }
-    if (id !== "account" && !EPA.can(id, "view")) { page.innerHTML = '<div class="noaccess">' + EPA.dr("speech") + '<h1>You don\'t have access to this page</h1><p class="muted">Ask a Super Admin to add “' + esc(it.label) + "” to your role.</p></div>"; return; }
+    if (id !== "account" && !EPA.can(id)) { page.innerHTML = '<div class="noaccess">' + EPA.dr("speech") + '<h1>You don\'t have access to this page</h1><p class="muted">' + (it.group.g === "users" ? "User Management is only available to Super Admin." : "Ask a Super Admin to add “" + esc(it.label) + "” to your role.") + "</p></div>"; return; }
     page.innerHTML = ""; page.className = "page fadein"; void page.offsetWidth;
     var head = document.createElement("div"); page.appendChild(head);
     var body = document.createElement("div"); page.appendChild(body);
     var s = EPA.screens[id](body, { id: id, item: it, q: new URLSearchParams(h.split("?")[1] || "") }) || {};
     head.innerHTML = '<div class="crumbs">' + (it ? esc(it.group.label) + " <span>›</span> " + esc(it.label) : "Account") + '</div><div class="ph"><div><h1>' + esc(s.title || (it && it.label) || "") + "</h1>" + (s.sub ? "<p>" + s.sub + "</p>" : "") + '</div><div class="acts">' + (s.acts || "") + "</div></div>";
+    if (it && it.group.g === "site") { var dn = document.createElement("div"); dn.className = "note warn olddesign"; dn.setAttribute("role", "note"); dn.innerHTML = ic("info") + "<span><b>Based on the old website design.</b> These Website Management pages follow the current live site. Once the new design is finalised, this section will be updated to match it.</span>"; page.insertBefore(dn, body); }
     if (s.onHead) s.onHead(head);
     document.title = (s.title || (it && it.label) || "Admin") + " · EmpowerPlus Admin";
     window.scrollTo(0, 0);
@@ -337,7 +339,7 @@
     }
     if (t.closest("[data-bell]")) {
       var n = document.createElement("div"); n.className = "menu pop"; n.dataset.for = "bell";
-      var rows = ["dm-submissions", "dm-requests", "dm-deletions"].filter(function (i) { return EPA.can(i); }).map(function (i) { var it = EPA.item(i), c = it.badge(); return c ? '<a href="#/' + i + '">' + EPA.ti(it.icon) + "<span><b>" + c + "</b> " + esc(it.label.toLowerCase()) + " waiting</span></a>" : ""; }).join("");
+      var rows = ["dm-submissions", "dm-deletions"].filter(function (i) { return EPA.can(i); }).map(function (i) { var it = EPA.item(i), c = it.badge(); return c ? '<a href="#/' + i + '">' + EPA.ti(it.icon) + "<span><b>" + c + "</b> " + esc(it.label.toLowerCase()) + " waiting</span></a>" : ""; }).join("");
       n.innerHTML = '<div class="lbl">Needs your attention</div>' + (rows || '<p style="padding:8px 10px;margin:0;color:var(--muted)">All caught up.</p>');
       t.closest("[data-bell]").parentNode.appendChild(n); return;
     }

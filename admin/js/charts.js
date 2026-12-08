@@ -1,4 +1,4 @@
-/* EmpowerPlus Admin — small SVG chart kit (line/area, columns, stacked columns, h-bars, segmented bar, state dot-map, sparkline).
+/* EmpowerPlus Admin — small SVG chart kit (line/area, columns, stacked columns, h-bars, segmented bar, map of India, sparkline).
    Specs: 2px lines, ≤24px bars with 4px rounded data-end, 10% area wash, hairline grid, legend for ≥2 series,
    crosshair/per-mark tooltips, and a table view for every chart. Colours: validated series --s1..--s5. */
 (function () {
@@ -109,28 +109,43 @@
       '<div style="display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden">' + parts.map(function (p) { return '<span title="' + esc(p.label) + ": " + p.value.toLocaleString("en-IN") + '" style="flex:' + p.value + ';background:' + p.color + '"></span>'; }).join("") + "</div>";
   };
 
-  /* ---- state dot-map (sequential blue by value) ---- */
-  var SHAPES = {
-    "Jharkhand": "M34 200c10-30 50-36 80-50 30-14 50-6 76 4 22 8 36 26 40 50 4 30-10 46-16 70-6 26-30 40-58 50-30 10-62 0-82-22-24-26-50-62-40-102z",
-    "West Bengal": "M286 24c22 2 34 18 30 40-4 20-26 22-34 40-6 16 14 26 18 46 6 26-14 44-8 70 6 24 30 34 34 62 4 30-6 60-24 82-14 18-44 24-64 10-18-12-20-34-10-54 10-22 2-42-6-64-8-22 0-40 14-56 12-14 6-36 0-56-8-28 10-60 34-70z"
-  };
-  EPA.stateMap = function (host, values, onPick) {
-    var max = Math.max.apply(null, Object.keys(values).map(function (k) { return values[k]; }));
-    var shade = function (v) { return EPA.SEQ[Math.min(5, Math.max(1, Math.round(v / max * 5)))]; };
+  /* ---- map of India: visitors by state (Google GeoChart, India boundaries; sequential blue) ---- */
+  EPA.INDIA = { "Andaman and Nicobar Islands": "IN-AN", "Andhra Pradesh": "IN-AP", "Arunachal Pradesh": "IN-AR", "Assam": "IN-AS", "Bihar": "IN-BR", "Chandigarh": "IN-CH", "Chhattisgarh": "IN-CT", "Delhi": "IN-DL", "Goa": "IN-GA", "Gujarat": "IN-GJ", "Haryana": "IN-HR", "Himachal Pradesh": "IN-HP", "Jammu and Kashmir": "IN-JK", "Jharkhand": "IN-JH", "Karnataka": "IN-KA", "Kerala": "IN-KL", "Ladakh": "IN-LA", "Madhya Pradesh": "IN-MP", "Maharashtra": "IN-MH", "Manipur": "IN-MN", "Meghalaya": "IN-ML", "Mizoram": "IN-MZ", "Nagaland": "IN-NL", "Odisha": "IN-OR", "Puducherry": "IN-PY", "Punjab": "IN-PB", "Rajasthan": "IN-RJ", "Sikkim": "IN-SK", "Tamil Nadu": "IN-TN", "Telangana": "IN-TG", "Tripura": "IN-TR", "Uttar Pradesh": "IN-UP", "Uttarakhand": "IN-UT", "West Bengal": "IN-WB" };
+  var geoP = null;
+  function loadGeo() {
+    if (geoP) return geoP;
+    geoP = new Promise(function (res, rej) {
+      var go = function () { try { window.google.charts.load("current", { packages: ["geochart"] }); window.google.charts.setOnLoadCallback(res); } catch (e) { rej(e); } };
+      setTimeout(function () { rej(new Error("map timeout")); }, 9000);
+      if (window.google && window.google.charts) return go();
+      var sc = document.createElement("script"); sc.src = "https://www.gstatic.com/charts/loader.js"; sc.onload = go; sc.onerror = rej; document.head.appendChild(sc);
+    });
+    geoP.catch(function () { geoP = null; });
+    return geoP;
+  }
+  EPA.indiaMap = function (host, values, onPick) {
+    var keys = Object.keys(values).filter(function (k) { return EPA.INDIA[k]; }).sort(function (a, b) { return values[b] - values[a]; });
+    var sorted = keys.map(function (k) { return values[k]; }).sort(function (a, b) { return a - b; });
+    var q = function (p) { return sorted[Math.min(sorted.length - 1, Math.floor(p * (sorted.length - 1)))]; };
+    var stops = [q(0), q(0.25), q(0.5), q(0.75), q(0.9), q(1)];
     host.classList.add("chart", "mapbox");
-    host.innerHTML = '<svg viewBox="0 0 420 480" role="img" aria-label="Visitors by state"><path id="mp-jh" d="' + SHAPES.Jharkhand + '" fill="none"/><path id="mp-wb" d="' + SHAPES["West Bengal"] + '" fill="none"/>' +
-      Object.keys(SHAPES).map(function (s, i) { return '<g class="st" data-st="' + s + '" data-from="' + (i ? "mp-wb" : "mp-jh") + '" fill="' + shade(values[s] || 0) + '" tabindex="0"></g>'; }).join("") +
-      '<text class="lbl-t" x="120" y="312" text-anchor="middle">Jharkhand · ' + fmt(values.Jharkhand || 0) + '</text><text class="lbl-t" x="330" y="452" text-anchor="middle">West Bengal · ' + fmt(values["West Bengal"] || 0) + "</text></svg>";
-    var svg = host.querySelector("svg"), t = tip(host);
-    Array.prototype.forEach.call(svg.querySelectorAll(".st"), function (g) {
-      var sh = svg.querySelector("#" + g.dataset.from), b = sh.getBBox ? sh.getBBox() : null; if (!b || !sh.isPointInFill) return;
-      var pt = svg.createSVGPoint(), out = "";
-      for (var yy = b.y; yy < b.y + b.height; yy += 11) for (var xx = b.x + ((yy / 11) % 2 ? 5.5 : 0); xx < b.x + b.width; xx += 11) { pt.x = xx; pt.y = yy; if (sh.isPointInFill(pt)) out += '<circle cx="' + xx.toFixed(1) + '" cy="' + yy.toFixed(1) + '" r="4"/>'; }
-      g.innerHTML = out;
-      var hv = function (e) { var r = svg.getBoundingClientRect(); showTip(host, t, (e.clientX || r.left + r.width / 2) - r.left, (e.clientY || r.top + 40) - r.top, g.dataset.st, [{ v: (values[g.dataset.st] || 0).toLocaleString("en-IN"), n: "Visitors", c: g.getAttribute("fill") }]); g.style.opacity = .85; };
-      g.addEventListener("pointermove", hv); g.addEventListener("focus", hv);
-      g.addEventListener("pointerleave", function () { t.classList.remove("on"); g.style.opacity = 1; }); g.addEventListener("blur", function () { t.classList.remove("on"); });
-      if (onPick) { g.style.cursor = "pointer"; g.addEventListener("click", function () { onPick(g.dataset.st); }); g.addEventListener("keydown", function (e) { if (e.key === "Enter") onPick(g.dataset.st); }); }
+    host.innerHTML = '<div class="geo" role="img" aria-label="Map of India showing visitors by state"><div class="geo-load">Loading map of India…</div></div>' +
+      '<div class="geo-scale" aria-hidden="true"><span>Fewer</span>' + EPA.SEQ.slice(1).map(function (c) { return '<i style="background:' + c + '"></i>'; }).join("") + "<span>More visitors</span></div>" +
+      tableView(keys, [{ name: "Visitors", data: keys.map(function (k) { return values[k]; }) }], "State");
+    var box = host.querySelector(".geo");
+    loadGeo().then(function () {
+      var gv = window.google.visualization, dt = new gv.DataTable();
+      dt.addColumn("string", "State"); dt.addColumn("number", "Visitors");
+      keys.forEach(function (k) { dt.addRow([{ v: EPA.INDIA[k], f: k }, values[k]]); });
+      var chart = new gv.GeoChart(box), opts = { region: "IN", domain: "IN", resolution: "provinces", backgroundColor: "transparent", datalessRegionColor: "#f5f7f9", defaultColor: "#f5f7f9", legend: "none", keepAspectRatio: true,
+        colorAxis: { values: stops, colors: EPA.SEQ.slice(0, 6) }, tooltip: { textStyle: { fontName: "Arial", fontSize: 13, color: C.ink }, showColorCode: true } };
+      var draw = function () { if (!box.isConnected) return; var w = box.clientWidth || 480; opts.width = w; opts.height = Math.round(Math.min(460, Math.max(280, w * 0.66))); chart.draw(dt, opts); };
+      if (onPick) gv.events.addListener(chart, "select", function () { var sel = chart.getSelection()[0]; if (sel && sel.row != null) onPick(keys[sel.row]); });
+      draw();
+      var tm; window.addEventListener("resize", function rs() { if (!box.isConnected) { window.removeEventListener("resize", rs); return; } clearTimeout(tm); tm = setTimeout(draw, 200); });
+    }).catch(function () {
+      box.innerHTML = '<p class="geo-load">Map couldn’t load (offline?). Showing states as a list.</p><div class="geo-fb"></div>';
+      EPA.hbars(box.querySelector(".geo-fb"), keys.slice(0, 8).map(function (k) { return { label: k, value: values[k] }; }), { color: C.s1 });
     });
   };
 

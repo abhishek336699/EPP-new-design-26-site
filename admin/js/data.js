@@ -27,15 +27,12 @@
     var S = {};
 
     /* ---- roles & admin users ---- */
-    var all = {}; EPA.MENU.forEach(function (g) { g.items.forEach(function (i) { all[i.id] = i.acts.slice(); }); });
-    var only = function (groups, acts) { var p = {}; EPA.MENU.forEach(function (g) { if (groups.indexOf(g.g) > -1) g.items.forEach(function (i) { p[i.id] = acts ? i.acts.filter(function (a) { return acts.indexOf(a) > -1; }) : i.acts.slice(); }); }); return p; };
-    var editor = Object.assign(only(["site"]), { "an-overview": ["view"], "an-content": ["view"] });
-    var reviewer = Object.assign(only(["data"]), { "an-overview": ["view"] });
+    var ids = function (groups) { var o = []; EPA.MENU.forEach(function (g) { if (groups.indexOf(g.g) > -1) g.items.forEach(function (i) { o.push(i.id); }); }); return o; };
     S.roles = [
-      { id: "role-super", name: "Super Admin", desc: "Full access to every part of the admin panel, including roles and users.", locked: true, perms: all, color: "" },
-      { id: "role-editor", name: "Content Editor", desc: "Updates website content: homepage, materials, events and media.", perms: editor, color: "lilac" },
-      { id: "role-reviewer", name: "Data Reviewer", desc: "Reviews and publishes submitted resources, requests and feedback.", perms: reviewer, color: "green" },
-      { id: "role-analyst", name: "Analyst", desc: "Reads and exports user and content analytics.", perms: only(["analytics"]), color: "navy" }
+      { id: "role-super", name: "Super Admin", desc: "Full access to every part of the admin panel, including roles and users.", locked: true, menus: [], color: "" },
+      { id: "role-editor", name: "Content Editor", desc: "Updates website content: homepage, materials, events and media.", menus: ids(["site"]).concat(["an-overview", "an-content"]), color: "lilac" },
+      { id: "role-reviewer", name: "Data Reviewer", desc: "Reviews and publishes submitted resources, deletion requests and feedback.", menus: ids(["data"]).concat(["an-overview"]), color: "green" },
+      { id: "role-analyst", name: "Analyst", desc: "Reads and exports user and content analytics.", menus: ids(["analytics"]), color: "navy" }
     ];
     var pw = EPA.hash("demo@123");
     S.admins = [
@@ -117,11 +114,7 @@
     S.materials = M.map(function (m, k) { return { id: "mat-" + (k + 1), title: m[0], section: m[1], type: m[2], lang: m[3] || "—", cover: m[4], file: m[2] === "Video" ? "https://example.org/videos/module-" + (k + 1) + ".mp4" : "https://example.org/files/material-" + (k + 1) + ".pdf", category: m[5], status: k % 9 === 4 ? "private" : "public", keywords: m[5].toLowerCase() + ", " + m[1].toLowerCase(), updated: dayAgo(int(5, 400)) }; });
     S.matcats = ["Child protection", "Child Safeguarding Policy", "Climate Protection", "Mental Health"].map(function (c, k) { return { id: "mc-" + (k + 1), name: c }; });
 
-    /* ---- access requests, deletions, feedback ---- */
-    var reqable = S.materials.filter(function (m) { return m.section !== "Learning"; });
-    S.requests = [];
-    for (i = 0; i < 48; i++) { var u = pick(S.siteUsers), mat = pick(reqable), age = int(0, 160); S.requests.push({ id: "req-" + (i + 1), userId: u.id, name: u.name, email: u.email, mobile: u.mobile, utype: u.type, org: u.org, file: mat.title, fileType: mat.section, at: dayAgo(age), status: age < 12 && r() < 0.8 ? "pending" : r() < 0.86 ? "approved" : "denied" }); }
-    S.requests.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+    /* ---- deletions, feedback ---- */
     S.deletions = [3, 12, 25, 34].map(function (d, k) { var u = S.siteUsers[20 + k * 7]; return { id: "del-" + (k + 1), userId: u.id, name: u.name, email: u.email, mobile: u.mobile, utype: u.type, org: u.org, registered: u.registered, at: dayAgo(d), reason: ["No longer working in this area", "Created a duplicate account", "Privacy reasons", "Not specified"][k], status: "pending" }; });
     var miss = ["Offline access to videos", "More content in Bengali", "A map view for nearby services", "Push alerts for new trainings", "None", "Search by block", "Downloadable case forms"];
     var topics = ["Online safety for adolescents", "Mental health first aid", "Disaster preparedness for schools", "Child marriage prevention", "Working with Child Welfare Committees"];
@@ -179,22 +172,18 @@
     A.videoViews = yoy(cur12.map(function (k) { return Math.round(520 + k * 70 + (r() - 0.5) * 160); }));
     A.searches = yoy(cur12.map(function (k) { return Math.round(900 + k * 120 + (r() - 0.5) * 220); }));
     A.pages = [["Home", 41200], ["Locate Resources", 23850], ["Learning", 14320], ["Library", 9870], ["IEC Materials", 7410], ["Key Principles and Policies", 3920], ["Webinars", 2860], ["Training", 2410], ["Upload Data On Resources", 1740], ["Feedback", 980]].map(function (p) { return { label: p[0], value: p[1], time: int(38, 210), change: +((r() - 0.35) * 30).toFixed(1) }; });
-    A.downloadsBy = S.materials.filter(function (m) { return m.type === "File"; }).map(function (m) { return { label: m.title + (m.lang !== "—" ? " (" + m.lang + ")" : ""), section: m.section, value: int(40, 900), requests: int(2, 60) }; }).sort(function (a, b) { return b.value - a.value; });
+    A.downloadsBy = S.materials.filter(function (m) { return m.type === "File"; }).map(function (m) { return { label: m.title + (m.lang !== "—" ? " (" + m.lang + ")" : ""), section: m.section, value: int(40, 900) }; }).sort(function (a, b) { return b.value - a.value; });
     A.videosBy = S.materials.filter(function (m) { return m.type === "Video"; }).map(function (m) { return { label: m.title, value: int(300, 3400), completion: int(31, 84) }; }).sort(function (a, b) { return b.value - a.value; });
-    A.catSearch = EPA.CATS.map(function (c) { return { label: c, value: int(120, 2400) }; }).sort(function (a, b) { return b.value - a.value; });
-    var dv = []; states.forEach(function (st) { DISTRICTS[st].forEach(function (d) { dv.push({ label: d, sub: st, value: int(80, st === "Jharkhand" ? 2600 : 2200) }); }); });
-    dv.sort(function (a, b) { return b.value - a.value; }); A.districts = dv;
-    A.states = { "Jharkhand": dv.filter(function (d) { return d.sub === "Jharkhand"; }).reduce(function (s, d) { return s + d.value; }, 0), "West Bengal": dv.filter(function (d) { return d.sub === "West Bengal"; }).reduce(function (s, d) { return s + d.value; }, 0) };
-    A.otherStates = 1640;
+    /* Location = what an analytics tool reports from approximate IP: state + city. No district-level data. */
+    A.states = { "Jharkhand": 21400, "West Bengal": 18600, "Bihar": 2350, "Odisha": 1480, "Delhi": 1320, "Uttar Pradesh": 980, "Maharashtra": 860, "Chhattisgarh": 390, "Karnataka": 610, "Assam": 420, "Tamil Nadu": 300, "Madhya Pradesh": 260, "Rajasthan": 240, "Gujarat": 180, "Kerala": 170, "Haryana": 150, "Andhra Pradesh": 140, "Punjab": 120, "Telangana": 210, "Uttarakhand": 95, "Jammu and Kashmir": 70, "Himachal Pradesh": 60, "Meghalaya": 55, "Chandigarh": 48, "Tripura": 45, "Goa": 40, "Sikkim": 35, "Manipur": 30, "Nagaland": 25, "Arunachal Pradesh": 22, "Mizoram": 20, "Puducherry": 18, "Andaman and Nicobar Islands": 12, "Ladakh": 8 };
+    A.cities = [["Ranchi", "Jharkhand", 6800], ["Kolkata", "West Bengal", 6200], ["Jamshedpur", "Jharkhand", 2900], ["Dhanbad", "Jharkhand", 2300], ["Howrah", "West Bengal", 1900], ["Bokaro Steel City", "Jharkhand", 1500], ["Siliguri", "West Bengal", 1450], ["Durgapur", "West Bengal", 1300], ["Patna", "Bihar", 1250], ["Asansol", "West Bengal", 1150], ["New Delhi", "Delhi", 1100], ["Hazaribagh", "Jharkhand", 1050], ["Deoghar", "Jharkhand", 900], ["Dumka", "Jharkhand", 820], ["Bhubaneswar", "Odisha", 760], ["Kharagpur", "West Bengal", 700], ["Giridih", "Jharkhand", 640], ["Bardhaman", "West Bengal", 620], ["Mumbai", "Maharashtra", 520], ["Bengaluru", "Karnataka", 430], ["Lucknow", "Uttar Pradesh", 380], ["Raipur", "Chhattisgarh", 300], ["Guwahati", "Assam", 290]].map(function (c) { return { label: c[0], sub: c[1], value: c[2] }; });
     A.devices = [["Mobile", 0.68], ["Desktop", 0.26], ["Tablet", 0.06]];
     A.langs = [["English", 0.47], ["हिंदी Hindi", 0.33], ["বাংলা Bengali", 0.2]];
-    A.external = [["LocalLink Hub", 1310], ["eBaalnidan (NCPCR)", 640], ["Register complaints (NCW)", 520], ["POCSO eBOX", 470], ["SHE-BOX", 210]].map(function (e) { return { label: e[0], value: e[1] }; });
-    A.helplineTaps = [["1098 · Children", 860], ["112 · ERSS", 410], ["1091 · Women", 390], ["100 · Police", 240]].map(function (e) { return { label: e[0], value: e[1] }; });
     A.session = { avg: "3m 42s", bounce: 38.4, pagesPerVisit: 3.1 };
     S.analytics = A;
 
     /* ---- activity log ---- */
-    var acts = [["Ritu Verma", "Updated role", "Content Editor", "Roles & permissions", 1], ["Meera Soren", "Published resource", S.resources[2].name_en, "Resource submissions", 1], ["Arjun Das", "Edited", "Introduction", "Introduction", 2], ["Meera Soren", "Approved access request", "Child Friendly Handbook on POCSO", "Access requests", 2], ["Arjun Das", "Added material", "Poster on Bullying (Hindi)", "Knowledge materials", 4], ["Kabir Mondal", "Exported CSV", "Content performance", "Content performance", 5], ["Ritu Verma", "Created admin user", "Sana Hembrom", "Admin users", 9], ["Meera Soren", "Rejected resource", "Duplicate submission", "Resource submissions", 11], ["Arjun Das", "Uploaded file", "consent-poster-bn.png", "Media library", 13], ["Ritu Verma", "Deactivated admin user", "Sana Hembrom", "Admin users", 20]];
+    var acts = [["Ritu Verma", "Updated role", "Content Editor", "Roles & permissions", 1], ["Meera Soren", "Published resource", S.resources[2].name_en, "Resource submissions", 1], ["Arjun Das", "Edited", "Introduction", "Introduction", 2], ["Meera Soren", "Approved change request", S.resources[5].name_en, "Resource submissions", 2], ["Arjun Das", "Added material", "Poster on Bullying (Hindi)", "Knowledge materials", 4], ["Kabir Mondal", "Exported CSV", "Content performance", "Content performance", 5], ["Ritu Verma", "Created admin user", "Sana Hembrom", "Admin users", 9], ["Meera Soren", "Rejected resource", "Duplicate submission", "Resource submissions", 11], ["Arjun Das", "Uploaded file", "consent-poster-bn.png", "Media library", 13], ["Ritu Verma", "Deactivated admin user", "Sana Hembrom", "Admin users", 20]];
     S.activity = acts.map(function (a, k) { return { id: "act-s" + k, at: dayAgo(a[4]), user: a[0], action: a[1], target: a[2], section: a[3] }; });
     return S;
   };
