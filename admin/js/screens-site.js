@@ -3,6 +3,7 @@
   "use strict";
   var EPA = window.EPA, $ = EPA.$, $$ = EPA.$$, esc = EPA.esc, ic = EPA.ic, db = EPA.db;
   var TDH_ICONS = ["legal", "support", "skills", "education", "livelihood", "childcare", "together", "justice", "siren", "protect", "health", "alert", "nature", "participate", "community", "gender", "mother", "locate", "book", "video", "doclist", "globe", "heart", "calendar", "message", "chats", "shieldcheck"];
+  var FIND_ICONS = ["locate", "protect", "book", "climate", "support", "childcare", "education", "health", "legal", "justice", "community", "together", "participate", "gender", "mother", "nature", "heart", "shieldcheck", "handbook", "video", "doclist", "globe", "message", "search"];
   function langBadge(r, base) { var miss = ["hi", "bn"].filter(function (l) { return !r[base + "_" + l]; }); return miss.length ? '<span class="badge warn">' + miss.map(function (l) { return l.toUpperCase(); }).join(" · ") + " missing</span>" : '<span class="badge ok">EN · HI · BN</span>'; }
   function clip(s, n) { s = String(s || "").replace(/<[^>]+>/g, ""); return s.length > n ? s.slice(0, n) + "…" : s; }
 
@@ -38,23 +39,52 @@
   }
   EPA.readQuiet = function (b, fields) { var o = {}; fields.forEach(function (f) { if (!f.name) return; (f.lang ? EPA.LANGS.map(function (l) { return f.name + "_" + l[0]; }) : [f.name]).forEach(function (n) { var e = $('[name="' + n + '"]', b), r = $('[data-name="' + n + '"]', b); o[n] = r ? r.innerHTML : e ? (e.type === "checkbox" ? e.checked : e.value) : ""; }); }); return o; };
 
-  /* ---------------- Homepage slider ---------------- */
-  EPA.screen("wm-slider", function (el) {
-    var F = [{ name: "image", label: "Slide image", type: "image", req: true, hint: "Landscape, at least 1600 × 900 px. Don't place text over a child's face (guidelines p.9)." }, { name: "alt", label: "Image description (for screen readers)", req: true, full: true }];
-    function draw() {
-      var list = db.all("slider").slice().sort(function (a, b) { return a.order - b.order; });
-      el.innerHTML = '<div class="card"><div class="slides">' + list.map(function (s, i) { return '<div class="slide" data-id="' + s.id + '"><img src="' + esc(s.image) + '" alt="' + esc(s.alt) + '" loading="lazy"><div class="s-b"><span><b class="num">' + (i + 1) + "</b> " + EPA.badge(s.status) + '</span><span style="display:flex;gap:4px">' + (EPA.can("wm-slider", "edit") ? EPA.btn("left", "", "up") + EPA.btn("right", "", "down") + EPA.btn("edit", "", "edit") : "") + (EPA.can("wm-slider", "publish") ? EPA.btn("toggle", "", s.status === "published" ? "eye" : "check") : "") + (EPA.can("wm-slider", "delete") ? EPA.btn("delete", "", "trash") : "") + "</span></div></div>"; }).join("") + "</div></div>";
+  /* preview language switch shared by the homepage editors */
+  function prevLangs() { return '<div class="seg sm" data-pl>' + EPA.LANGS.map(function (l, i) { return '<button type="button" class="' + (i ? "" : "on") + '" data-plang="' + l[0] + '">' + l[1] + "</button>"; }).join("") + "</div>"; }
+  function bindPrevLang(el, upd) { var cur = "en"; el.addEventListener("click", function (e) { var b = e.target.closest("[data-plang]"); if (!b) return; cur = b.dataset.plang; $$("[data-plang]", el).forEach(function (x) { x.classList.toggle("on", x === b); }); upd(); }); return function () { return cur; }; }
+  function pick(v, base, l) { return v[base + "_" + l] || ""; }
+  function missing(l) { return '<span class="pv-miss">Not translated into ' + { hi: "Hindi", bn: "Bengali" }[l] + " yet. The English text shows instead.</span>"; }
+
+  /* ---------------- Home banner (heading + text, 3 languages) ---------------- */
+  EPA.screen("wm-banner", function (el) {
+    var B = db.one("banner"), F = [{ name: "head", label: "Heading", lang: true, req: true }, { name: "text", label: "Banner text", type: "textarea", rows: 4, lang: true, req: true }];
+    el.innerHTML = '<div class="grid"><div class="card c6"><div class="card-h"><div><h3>Banner text</h3><p>Status ' + EPA.badge(B.status) + " · last updated " + EPA.date(B.updated) + " by " + esc(B.by || "—") + '</p></div></div><div class="card-b" data-f>' + EPA.fields(F, B) + '<div class="form-acts"><button class="btn outline" data-draft>Save as draft</button><button class="btn" data-pub>' + ic("check") + 'Publish</button></div></div></div><div class="card c6"><div class="card-h"><h3>Preview</h3>' + prevLangs() + '</div><div class="card-b"><div class="hero-pv" data-prev></div></div></div></div>';
+    var box = $("[data-f]", el), prev = $("[data-prev]", el), lang;
+    function upd() { var v = EPA.readQuiet(box, F), l = lang(), h = pick(v, "head", l), t = pick(v, "text", l); prev.innerHTML = (l !== "en" && (!h || !t) ? missing(l) : "") + '<p class="pv-eyebrow">An initiative of Terre des hommes</p><h2>' + esc(h || v.head_en || "Heading") + "</h2><p>" + esc(t || v.text_en || "") + '</p><div class="pv-btns"><span>Locate Resources</span><span class="sec">Gain Knowledge</span></div>'; }
+    lang = bindPrevLang(el, upd); box.addEventListener("input", upd); upd();
+    function save(st) { var v = EPA.read(box, F); if (!v) return; Object.assign(B, v, { status: st, updated: new Date().toISOString(), by: EPA.me.name }); db.set("banner", B); EPA.log(st === "published" ? "Published home banner" : "Saved home banner draft", B.head_en, "Home banner"); EPA.toast(st === "published" ? "Banner published" : "Draft saved"); EPA.rerender(); }
+    el.addEventListener("click", function (e) { if (e.target.closest("[data-draft]")) save("draft"); if (e.target.closest("[data-pub]")) save("published"); });
+    return { sub: "The heading and text at the top of the website home page, in English, Hindi and Bengali." };
+  });
+
+  /* ---------------- What you'll find (fixed 4 cards: icon, heading, text) ---------------- */
+  EPA.screen("wm-find", function (el) {
+    var W = db.one("find"), FT = [{ name: "title", label: "Section heading", lang: true, req: true }];
+    var FC = function (k) { return [{ name: "head" + k, label: "Card heading", lang: true, req: true }, { name: "text" + k, label: "Card text", type: "textarea", rows: 3, lang: true, req: true }]; };
+    function flat() { var o = { title_en: W.title_en, title_hi: W.title_hi, title_bn: W.title_bn }; W.cards.forEach(function (c, k) { EPA.LANGS.forEach(function (l) { o["head" + k + "_" + l[0]] = c["head_" + l[0]]; o["text" + k + "_" + l[0]] = c["text_" + l[0]]; }); }); return o; }
+    var vals = flat();
+    function picker(k, cur) { return '<div class="fld full"><span class="lab">Icon *</span><div class="icopick" role="radiogroup" aria-label="Icon for card ' + (k + 1) + '">' + FIND_ICONS.map(function (n) { return '<label title="' + n + '"><input type="radio" name="icon' + k + '" value="' + n + '"' + (n === cur ? " checked" : "") + ' aria-label="' + n + '">' + EPA.ti(n) + "</label>"; }).join("") + "</div></div>"; }
+    el.innerHTML = '<div class="grid"><div class="card c12"><div class="card-h"><div><h3>Section</h3><p>Status ' + EPA.badge(W.status) + " · last updated " + EPA.date(W.updated) + " by " + esc(W.by || "—") + '</p></div></div><div class="card-b" data-sec>' + EPA.fields(FT, vals) + "</div></div>" +
+      W.cards.map(function (c, k) { return '<div class="card c6 find-card" data-card="' + k + '"><div class="card-h"><div><h3>Card ' + (k + 1) + "</h3><p>" + langBadge(c, "head") + '</p></div><span class="find-ico">' + EPA.ti(c.icon) + '</span></div><div class="card-b">' + picker(k, c.icon) + EPA.fields(FC(k), vals) + "</div></div>"; }).join("") +
+      '<div class="card c12"><div class="card-h"><div><h3>Preview</h3><p>How the section looks on the home page</p></div>' + prevLangs() + '</div><div class="card-b"><div class="find-pv" data-prev></div><div class="form-acts"><button class="btn outline" data-draft>Save as draft</button><button class="btn" data-pub>' + ic("check") + "Publish</button></div></div></div></div>";
+    var prev = $("[data-prev]", el), lang;
+    function icon(k) { var r = $('input[name="icon' + k + '"]:checked', el); return r ? r.value : ""; }
+    function upd() {
+      var l = lang(), t = EPA.readQuiet($("[data-sec]", el), FT), any = false;
+      var cards = W.cards.map(function (c, k) { var v = EPA.readQuiet($('[data-card="' + k + '"]', el), FC(k)), h = v["head" + k + "_" + l], x = v["text" + k + "_" + l]; if (!h || !x) any = true; $('[data-card="' + k + '"] .find-ico', el).innerHTML = EPA.ti(icon(k)); return '<div class="pv-bubble"><span class="pv-ico">' + EPA.ti(icon(k)) + "</span><h4>" + esc(h || v["head" + k + "_en"]) + "</h4><p>" + esc(x || v["text" + k + "_en"]) + "</p></div>"; }).join("");
+      if (!t["title_" + l]) any = true;
+      prev.innerHTML = (l !== "en" && any ? missing(l) : "") + "<h2>" + esc(t["title_" + l] || t.title_en) + '</h2><div class="pv-bubbles">' + cards + "</div>";
     }
-    function form(s) { EPA.drawer({ title: s ? "Edit slide" : "Add slide", body: EPA.fields(F, s || {}), buttons: [{ label: "Save", icon: "check", run: function (b) { var v = EPA.read(b, F); if (!v) return; var rec = Object.assign(s || { order: db.all("slider").length + 1, status: "draft" }, v); var up = $(".upload", b).dataset.blob; if (up) rec.image = up; db.put("slider", rec); EPA.log(s ? "Edited slide" : "Added slide", rec.alt, "Homepage slider"); EPA.closeDrawer(); EPA.toast("Slide saved"); draw(); } }] }); }
-    el.addEventListener("click", function (e) {
-      var a = e.target.closest("[data-a]"); if (!a) return; var s = db.get("slider", a.closest("[data-id]").dataset.id), list = db.all("slider").slice().sort(function (x, y) { return x.order - y.order; }), i = list.indexOf(s);
-      if (a.dataset.a === "edit") form(s);
-      if (a.dataset.a === "left" || a.dataset.a === "right") { var j = i + (a.dataset.a === "left" ? -1 : 1); if (j < 0 || j >= list.length) return; var tmp = list[j].order; list[j].order = s.order; s.order = tmp; db.put("slider", list[j]); db.put("slider", s); draw(); }
-      if (a.dataset.a === "toggle") { s.status = s.status === "published" ? "draft" : "published"; db.put("slider", s); EPA.log(s.status === "published" ? "Published slide" : "Hid slide", s.alt, "Homepage slider"); draw(); }
-      if (a.dataset.a === "delete") EPA.confirm({ title: "Delete this slide?", ok: "Delete", danger: true }).then(function (y) { if (y) { db.del("slider", s.id); EPA.log("Deleted slide", s.alt, "Homepage slider"); draw(); } });
-    });
-    draw();
-    return { sub: "Images shown at the top of the website home page. Use arrows to change their order.", acts: EPA.can("wm-slider", "add") ? '<button class="btn" data-add>' + ic("plus") + "Add slide</button>" : "", onHead: function (h) { var b = $("[data-add]", h); if (b) b.onclick = function () { form(null); }; } };
+    lang = bindPrevLang(el, upd); el.addEventListener("input", upd); el.addEventListener("change", upd); upd();
+    function save(st) {
+      var t = EPA.read($("[data-sec]", el), FT), ok = !!t, out = [];
+      W.cards.forEach(function (c, k) { var v = EPA.read($('[data-card="' + k + '"]', el), FC(k)); if (!v) { ok = false; return; } var r = { icon: icon(k) }; EPA.LANGS.forEach(function (l) { r["head_" + l[0]] = v["head" + k + "_" + l[0]]; r["text_" + l[0]] = v["text" + k + "_" + l[0]]; }); out.push(r); });
+      if (!ok) { var e = $(".fld.err", el); if (e) e.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+      Object.assign(W, t, { cards: out, status: st, updated: new Date().toISOString(), by: EPA.me.name }); db.set("find", W);
+      EPA.log(st === "published" ? "Published “What you'll find”" : "Saved “What you'll find” draft", "", "What you'll find"); EPA.toast(st === "published" ? "Section published" : "Draft saved"); EPA.rerender();
+    }
+    el.addEventListener("click", function (e) { if (e.target.closest("[data-draft]")) save("draft"); if (e.target.closest("[data-pub]")) save("published"); });
+    return { sub: "The four cards under “What you'll find on EmpowerPlus” on the home page. There are always four: change each card's icon, heading and text." };
   });
 
   /* ---------------- Introduction (single rich text, 3 languages) ---------------- */

@@ -124,7 +124,13 @@
     S.feedback.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
 
     /* ---- website content (public EmpowerPlus content) ---- */
-    S.slider = ["29032019151725.jpg", "10022021100924.jpg", "10022021100935.jpg", "10022021100945.jpg", "10022021101004.jpg"].map(function (f, k) { return { id: "sl-" + (k + 1), image: "https://empowerplus.co.in/category_icon/" + f, alt: "Homepage slide " + (k + 1), order: k + 1, status: k === 4 ? "draft" : "published" }; });
+    S.banner = { head_en: "Help for every child, close to home.", head_hi: "", head_bn: "", text_en: "EmpowerPlus helps frontline workers, community members and local authorities in Jharkhand, Bihar and West Bengal access essential services for vulnerable children, youth, and victims of violence, abuse, or exploitation.", text_hi: "", text_bn: "", status: "published", updated: dayAgo(2), by: "Super Admin" };
+    S.find = { title_en: "What you'll find on EmpowerPlus", title_hi: "", title_bn: "", status: "published", updated: dayAgo(2), by: "Super Admin", cards: [
+      ["locate", "Digital directory", "Access essential services for vulnerable children, youth, and victims of violence, abuse, or exploitation."],
+      ["protect", "Child protection", "Support for frontline workers, community members, and local authorities in addressing child protection issues."],
+      ["book", "Learning", "IEC materials, tools, and videos on child protection, mental health and psychosocial wellbeing."],
+      ["climate", "Disaster risk & climate", "Awareness of disaster risk management and climate change in Jharkhand and West Bengal."]
+    ].map(function (c) { return { icon: c[0], head_en: c[1], head_hi: "", head_bn: "", text_en: c[2], text_hi: "", text_bn: "" }; }) };
     S.intro = { en: "<p>EmpowerPlus is a multilingual, GIS-enabled web and mobile application designed to support frontline workers, community members, and local authorities in addressing child protection issues and enhancing awareness of disaster risk management in Jharkhand and West Bengal. The platform acts as a digital directory, making it easier to access essential services for vulnerable children, youth, and victims of violence, abuse, or exploitation.</p><p>The Learning section offers easy access to IEC materials, tools, and videos on child protection, mental health and psychosocial wellbeing, disaster risk management, and climate change. These resources are designed to support remote grassroots organizations in program delivery and capacity enhancement of staffs.</p>", hi: "", bn: "", status: "published", updated: dayAgo(41), by: "Arjun Das" };
     S.testimonials = [
       ["I was looking for information about female counselors in my small town of Dumka... Thanks to EmpowerPlus, I managed to locate the whereabouts of two of them living so near to my residence", "Sanjeeta Murmu", "Dumka"],
@@ -148,11 +154,10 @@
       { id: "ev-2", type: "Webinar", category: "Climate Protection", title: "Asia Regional Dialogue on Climate Justice for Children, Youth and Future Generations", date: "2022-05-28", venue: "Virtual", mode: "virtual", ownership: "Others", participation: "registration", link: "https://bangkok.ohchr.org/registration-adcj2022/", cover: "", desc: "Registrations are open for Children and Youth to attend and participate in the 3 days Asia Regional Dialogue on Climate Justice for Children, Youth and Future Generations.", status: "published" },
       { id: "ev-3", type: "Training", category: "Mental Health", title: "Training on Psychological First Aid and Reflective Listening in Hindi", date: "2023-05-25", venue: "Online workshop", mode: "virtual", ownership: "TDH", participation: "Walk-In/Open", link: "https://teams.microsoft.com/", cover: CDN + "Library/2023-05-22%2011_58_09-PowerPoint%20Slide%20Show%20%20-%20%20PFAExtnd.pptx.png", desc: "To build the capacities of front-line workers of local grass root organisations Tdh is organising online workshop on reflective listening and psychological first aid skills required to support the children in distress.", status: "published" }
     ];
-    var folders = ["Homepage slider", "Learning videos", "Library", "IEC Materials", "Policies", "Raw videos"];
+    var folders = ["Learning videos", "Library", "IEC Materials", "Policies", "Raw videos"];
     S.media = [];
-    S.slider.forEach(function (s, k) { S.media.push({ id: "md-s" + k, folder: folders[0], name: s.image.split("/").pop(), url: s.image, kind: "image", size: int(180, 620) + " KB", at: dayAgo(int(30, 900)) }); });
-    S.materials.forEach(function (m, k) { var f = m.section === "Learning" ? folders[1] : m.section === "Library" ? folders[2] : m.section === "IEC Materials" ? folders[3] : folders[4]; S.media.push({ id: "md-m" + k, folder: f, name: decodeURIComponent(m.cover.split("/").pop()), url: m.cover, kind: "image", size: int(90, 900) + " KB", at: m.updated }); });
-    ["climate-module-1-raw.mp4", "climate-module-2-raw.mp4", "counselling-part-1-raw.mp4", "pfa-training-recording.mp4"].forEach(function (v, k) { S.media.push({ id: "md-v" + k, folder: folders[5], name: v, url: "", kind: "video", size: int(120, 900) + " MB", at: dayAgo(int(30, 500)) }); });
+    S.materials.forEach(function (m, k) { var f = m.section === "Learning" ? folders[0] : m.section === "Library" ? folders[1] : m.section === "IEC Materials" ? folders[2] : folders[3]; S.media.push({ id: "md-m" + k, folder: f, name: decodeURIComponent(m.cover.split("/").pop()), url: m.cover, kind: "image", size: int(90, 900) + " KB", at: m.updated }); });
+    ["climate-module-1-raw.mp4", "climate-module-2-raw.mp4", "counselling-part-1-raw.mp4", "pfa-training-recording.mp4"].forEach(function (v, k) { S.media.push({ id: "md-v" + k, folder: folders[4], name: v, url: "", kind: "video", size: int(120, 900) + " MB", at: dayAgo(int(30, 500)) }); });
     S.folders = folders;
 
     /* ---- analytics (sample; 12 months Dec 2025 → Nov 2026) ---- */

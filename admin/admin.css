@@ -373,7 +373,6 @@ table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 @media (max-width: 900px) { .top { padding: 0 12px; gap: 6px; } .gsearch { min-width: 0; } .gsearch kbd, .proto, .me span:not(.avatar), .me > .ic { display: none; } .top-right { gap: 2px; } .me { padding: 2px; } .gs-res { left: 8px !important; width: calc(100vw - 16px) !important; } }
 @media (max-width: 480px) { .top-right a.iconbtn { display: none; } .ph h1 { font-size: 26px; } .tbar .tsearch { min-width: 0; flex: 1 1 100%; } }
 
-.olddesign { margin-bottom: 20px; }
 .menuacc { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .mgrp { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px 14px; margin: 0; min-width: 0; }
 .mgrp legend { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; font: 14px var(--f-bold); margin-bottom: 8px; float: left; }
@@ -385,3 +384,33 @@ table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .mgrp .mitem .ti { width: 20px; height: 20px; }
 .mgrp.off { background: var(--canvas); }
 .mgrp.off legend .badge { margin-left: auto; }
+
+/* Website Management · home banner + "What you'll find" editors */
+.form-acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.seg.sm button { padding: 5px 10px; font-size: 12px; }
+.pv-miss { display: block; font-size: 12.5px; color: #6b4a10; background: var(--warn-50); border-radius: 8px; padding: 8px 10px; margin-bottom: 14px; }
+.hero-pv { background: #fff7ef; border-radius: 16px; padding: 28px 26px; }
+.hero-pv .pv-eyebrow { font: 12px/1.2 var(--f-bold); letter-spacing: .08em; text-transform: uppercase; color: #e87722; margin: 0 0 10px; }
+.hero-pv h2 { font: 30px/1.1 var(--f-head); margin: 0 0 14px; color: var(--ink); }
+.hero-pv p { font-size: 15px; line-height: 1.6; margin: 0; color: var(--ink); }
+.pv-btns { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.pv-btns span { font: 12.5px/1 var(--f-bold); padding: 10px 14px; border-radius: 999px; background: #f38500; color: #000; }
+.pv-btns span.sec { background: transparent; border: 1.5px solid var(--ink); }
+.icopick { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.icopick label { position: relative; display: grid; place-items: center; height: 44px; border: 1px solid var(--mist-200); border-radius: 10px; cursor: pointer; background: #fff; }
+.icopick input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.icopick .ti { width: 24px; height: 24px; }
+.icopick label:hover { border-color: var(--ink); }
+.icopick label:has(input:checked) { background: #f38500; border-color: #f38500; }
+.icopick label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.find-ico { width: 44px; height: 44px; border-radius: 50%; background: #f38500; display: grid; place-items: center; flex: none; }
+.find-ico .ti { width: 22px; height: 22px; }
+.find-pv { background: #fff7ef; border-radius: 16px; padding: 28px 24px; }
+.find-pv h2 { font: 26px/1.15 var(--f-head); margin: 0 0 24px; }
+.pv-bubbles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; }
+.pv-bubble .pv-ico { width: 84px; height: 84px; border-radius: 50%; background: #f38500; display: grid; place-items: center; margin: 0 auto 14px; }
+.pv-bubble .pv-ico .ti { width: 40px; height: 40px; }
+.pv-bubble h4 { font: 16px/1.25 var(--f-bold); margin: 0 0 6px; }
+.pv-bubble p { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0; }
+@media (max-width: 900px) { .pv-bubbles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .pv-bubbles { grid-template-columns: 1fr; } .hero-pv h2 { font-size: 24px; } }

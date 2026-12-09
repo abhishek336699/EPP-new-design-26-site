@@ -41,8 +41,9 @@
       { id: "dm-deletions", label: "Deletion requests", icon: "alert", badge: function () { return EPA.db.all("deletions").filter(function (r) { return r.status === "pending"; }).length; } },
       { id: "dm-feedback", label: "Feedback received", icon: "message" }] },
     { g: "site", n: 3, label: "Website Management", items: [
-      { id: "wm-slider", label: "Homepage slider", icon: "video" },
+      { id: "wm-banner", label: "Home banner", icon: "heart" },
       { id: "wm-intro", label: "Introduction", icon: "doclist" },
+      { id: "wm-find", label: "What you'll find", icon: "search" },
       { id: "wm-testimonials", label: "Testimonials", icon: "chats" },
       { id: "wm-keysites", label: "Links to key sites", icon: "legal" },
       { id: "wm-helplines", label: "Helpline numbers", icon: "siren" },
@@ -60,10 +61,10 @@
   EPA.item = function (id) { var f = null; EPA.MENU.forEach(function (g) { g.items.forEach(function (i) { if (i.id === id) f = Object.assign({ group: g }, i); }); }); return f; };
 
   /* ---------------- store (localStorage, seeded with sample data) ---------------- */
-  var KEY = "epa-admin-v4";
+  var KEY = "epa-admin-v5";
   EPA.db = {
     s: null,
-    load: function () { ["epa-admin-v1", "epa-admin-v2", "epa-admin-v3"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); try { this.s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { this.s = null; } if (!this.s) this.reset(true); },
+    load: function () { ["epa-admin-v1", "epa-admin-v2", "epa-admin-v3", "epa-admin-v4"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} }); try { this.s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { this.s = null; } if (!this.s) this.reset(true); },
     save: function () { try { localStorage.setItem(KEY, JSON.stringify(this.s)); } catch (e) {} },
     reset: function (silent) { this.s = window.EPA_SEED(); this.save(); if (!silent) EPA.toast("Demo data reset"); },
     all: function (c) { return this.s[c] || (this.s[c] = []); },
@@ -283,6 +284,7 @@
       '<main class="page" id="page"></main></div></div>';
   }
   function pendingCount() { return ["dm-submissions", "dm-deletions"].filter(function (i) { return EPA.can(i); }).reduce(function (s, i) { return s + (EPA.item(i).badge() || 0); }, 0); }
+  EPA.rerender = function () { route(); };
   function route() {
     var h = location.hash.replace(/^#\/?/, "") || "";
     if (!EPA.me) { renderLogin(); return; }
@@ -298,7 +300,6 @@
     var body = document.createElement("div"); page.appendChild(body);
     var s = EPA.screens[id](body, { id: id, item: it, q: new URLSearchParams(h.split("?")[1] || "") }) || {};
     head.innerHTML = '<div class="crumbs">' + (it ? esc(it.group.label) + " <span>›</span> " + esc(it.label) : "Account") + '</div><div class="ph"><div><h1>' + esc(s.title || (it && it.label) || "") + "</h1>" + (s.sub ? "<p>" + s.sub + "</p>" : "") + '</div><div class="acts">' + (s.acts || "") + "</div></div>";
-    if (it && it.group.g === "site") { var dn = document.createElement("div"); dn.className = "note warn olddesign"; dn.setAttribute("role", "note"); dn.innerHTML = ic("info") + "<span><b>Based on the old website design.</b> These Website Management pages follow the current live site. Once the new design is finalised, this section will be updated to match it.</span>"; page.insertBefore(dn, body); }
     if (s.onHead) s.onHead(head);
     document.title = (s.title || (it && it.label) || "Admin") + " · EmpowerPlus Admin";
     window.scrollTo(0, 0);
